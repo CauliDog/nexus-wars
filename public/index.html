@@ -471,7 +471,7 @@ function buyUp(s,id){if(id=="cn"){const u=U.filter(u=>u.k=="can"&&u.s===s&&u.hp>
 function mkU(k,s,x,y,o={}){const D=o.uo?defFor(s,k,o.uo):DEF[s][k],u={id:++UID,k,s,x,y,D,z:D.z,hp:D.hp,sh:D.sh||0,mhp:D.hp,msh:D.sh||0,cd:D.w.map(()=>Math.random()*.3),lh:-99,tg:null,rt:Math.random()*.25,ph:Math.random()*6,at:{},life:D.life||0,bar:D.ab.bar||0,...o};U.push(u);return u}
 const TESTGOLD=0;
 function init(){{const b=$("spd");if(b)b.style.display=NET.mode?"none":""}P=[mkP(0),mkP(1)];U=[];DEF=[{},{}];rebuild(0);rebuild(1);T=0;NET.con=0;openStats(null);nt=1;aiT=1.5;acc=0;cd=5;speed=1;over=0;beams=[];fx=[];zones=[];PJ=[];PT=[];NK=[];otDone=0;TT=[0,0];nukeAim=false;nukeT=null;picked=null;selB=null;placing=null;{let g=TESTGOLD;try{g=+new URLSearchParams(location.search).get("gold")||g}catch(e){}if(g>0&&!NET.mode)P[0].m=g}tab=-1;try{document.body.classList.add("mf");if(!NET.mode||1)document.body.classList.add("bhint");const m=$("menu");if(m)m.hidden=true}catch(e){};
-WAVE=null;if(GMODE=="waves"&&!NET.mode)waveStart();for(const s of[0,1]){if(!(WAVE&&s))mkU("core",s,6,CORE_Y[s]);const cy=CAN_Y[s];if(!(WAVE&&s))for(const x of[3,9]){const c=mkU("can",s,x,cy);c.lv=0;canSync(c)}}
+WAVE=null;if(GMODE=="waves"&&!NET.mode)waveStart();if(bgW!==!!WAVE){bgW=!!WAVE;if(CS)bg=mkbg()}for(const s of[0,1]){if(!(WAVE&&s))mkU("core",s,6,CORE_Y[s]);const cy=CAN_Y[s];if(!(WAVE&&s))for(const x of[3,9]){const c=mkU("can",s,x,cy);c.lv=0;canSync(c)}}
 if(TUT)P[1].lvl=-1;P[1].fav=ri(3);P[1].want=null;P[0].fav=ri(3);$("ov").hidden=true;$("spd").textContent="1×";showSel();tabs();cards();requestAnimationFrame(()=>{const m=$("mn");m.scrollTop=(H+PADT)*CS-m.clientHeight})}
 // ---------- combat ----------
 // plain square root: Math.hypot is many times slower
@@ -479,7 +479,7 @@ const hyp=(a,b)=>Math.sqrt(a*a+b*b);
 const FFR=1.6,isAir=u=>!!u.D.air||u.lift>T,vis=(u,s)=>!(u.D.ab.cl||u.bur>T)||DET[s].some(d=>d.hp>0&&hyp(d.x-u.x,d.y-u.y)<=11*RS);// units by side and map row, so a unit only looks at enemies near it
 const ROW=[0,1].map(()=>Array.from({length:H+4},()=>[]));let AL=[[],[]],DET=[[],[]],GS=[[],[]],TN=[[],[]];
 const canHit=(w,t)=>isAir(t)?w[4].includes("a"):(w[4].includes("g")||((t.D.tall||t.k=="core")&&w[4].includes("a")));
-function dmgTo(t,amt,src){if(t.hp<=0)return;if(WAVE&&t.s===1&&t.k=="core")return;if(t.corT>T)amt*=1.2;if(t.bs>0){const q=Math.min(t.bs,amt);t.bs-=q;amt-=q}if(t.bar>0){const q=Math.min(t.bar,amt);t.bar-=q;amt-=q;if(t.bar<=0)t.barT=T+30}
+function dmgTo(t,amt,src){if(t.hp<=0||t.gin)return;if(WAVE&&t.s===1&&t.k=="core")return;if(t.corT>T)amt*=1.2;if(t.bs>0){const q=Math.min(t.bs,amt);t.bs-=q;amt-=q}if(t.bar>0){const q=Math.min(t.bar,amt);t.bar-=q;amt-=q;if(t.bar<=0)t.barT=T+30}
 if(amt<=0)return;t.lh=T;if(t.sh>0){t.sh-=amt;if(t.sh<0){t.hp+=t.sh;t.sh=0}}else t.hp-=amt;
 if(t.hp<=0){if(t.D.ab.rez&&(t.rezd||0)<(t.D.ab.rez>2?2:1)&&(t.D.ab.rez>1||Math.random()<.5)){t.rezd=(t.rezd||0)+1;t.hp=t.mhp;t.sh=t.msh;fx.push({k:"ring",x:t.x,y:t.y-.3,r:.9,t:.7,T:.7,col:"#fde047"});return}t.hp=0;const D=t.D;if(src&&src.s!==t.s&&!t.life&&!t.nb){P[src.s].m+=D.k;P[src.s].kills++;killX(P[src.s].x,src,t)}P[t.s].lost++;if(D.sp>0&&!t.life)P[t.s].x.l++;fx.push({k:"die",x:t.x,y:t.y-(isAir(t)?.6:0),r:D.z,t:.4,T:.4,c:t.s});if(t.k=="core")end(t.s);if(t.bref)razeB(t);if(t.k=="can"&&NET.mode!="client"){P[t.s].ruins.push({x:t.x,y:t.y});for(let i=0;i<12;i++)pt({k:i%2?"smoke":"fire",x:t.x,y:t.y-.3,vx:(Math.random()-.5)*3,vy:-Math.random()*2,t:.8,T:.8,r:.25})}}}
 // Home turf (first 5 minutes only): units behind their own two lane cannons deal 50% more damage, take 50% less and get +25% range (lets losing sides swing back).
@@ -648,7 +648,13 @@ if(ab.blk2&&u.sh<=0&&u.hp<u.mhp*.5&&rdy("blk2")){ring(u.x,u.y,.6,"#67e8f9");u.y=
 // (swarms, single elites, mixed armies, air, bosses). waveDef(i) is a pure function of the wave number, so the
 // waves are identical every game. Strength grows by WG per wave; the curve is tuned so a solid player falls
 // around wave 20 (10 min), and the hand-built pattern runs on well past wave 60.
-let GMODE=null,WAVE=null;const WRY=H/2+1,WCAP=45,WFIRST=15,WGAP=30;let WG=1.285,WG2=1.12,WK=18;
+let GMODE=null,WAVE=null;
+// arena: WY = the wall, AY = middle of the circle, AR = its radius, GHW = half the width of the gate. Units still inside the gate (u.gin) can't fight or be hit.
+const WY=16,AY=21.6,AR=5.75,GHW=2.45,WCAP=45,WFIRST=32,WGAP=30;let bgW=false;
+const arHalf=y=>{const d=Math.abs(y-AY)/6.35;return d>=1?0:AR*Math.cbrt(1-d*d*d)};
+// every one of your units gets its own spot in the circle: short range in front, long range behind
+function rallyAt(u){let n=0;for(const e of AL[0])if(e.D.sp>0)n++;const R=Math.min(4.3,.7+.42*Math.sqrt(n)),q=u.id*.56984%1,r=R*Math.sqrt(q),a=u.id*.75488%1*6.28318,w=u.D.w.reduce((m,w)=>Math.max(m,w[3]),0),y=AY+.5+Math.sin(a)*r*.8+(u.D.w.length?w>5?.9:w>2?.2:-1:1.2);return[6+Math.cos(a)*r,y]}
+function gateStep(){const W=WAVE,busy=W.q.length>0||U.some(u=>u.gin&&u.hp>0),want=busy||W.nt-T<1.3?1:0;W.g=Math.max(0,Math.min(1,(W.g||0)+(want?DT/.9:-DT/1.4)))}let WG=1.285,WG2=1.12,WK=18;
 const WVAL=k=>{const B=BLD[BK[k]];return B?B.c/B.n:2500};
 const WP={swarm:["zgl","zgl","bne","mar","zea","sen","rea"],front:["zea","rch","fbt","mau","imm","ult","rav"],back:["mar","hyd","sen","stk","tnk","gst","mau","whd","inf","lrk","msc"],sup:["med","qn","sv","msc"],
  air:["mut","bsh","vik","phx","sct","cor","vr","bl","car","scg"],elite:["rch","fbt","mau","imm","whd","rav","lrk","qn","col","thr","bc","ult","arc","car","tmp"],
@@ -668,20 +674,21 @@ function waveDef(i){let sd=(i*7919+104729)%2147483647||7;const r=()=>(sd=sd*1680
  return{i,t:tp,n:nm,g,up:Math.min(5,Math.floor(i/10))}}
 function waveStart(){WAVE={i:0,nt:WFIRST,q:[]};P[0].m=300;P[1].lvl=-1}
 function waveTick(){const W=WAVE;if(T>=W.nt){W.i++;W.nt+=WGAP;const d=waveDef(W.i);W.cur=d;if(d.up!==W.up){W.up=d.up;for(const id of["w0","a0","w1","a1","w2","a2"])P[1].up[id]=d.up;rebuild(1)}
-  let j=0;for(const[k,n,m]of d.g)for(let c=0;c<n;c++,j++){const col=j%5,row=Math.floor(j/5);W.q.push({k,m,t:T+row*.35,x:4.2+col*.9+(row%2)*.45,y:1.6})}
+  let j=0;for(const[k,n,m]of d.g)for(let c=0;c<n;c++,j++){const col=j%5,row=Math.floor(j/5);W.q.push({k,m,t:T+row*.35,x:4.1+col*.9+(row%2)*.2,y:WY-1.7})}
   waveNote("Wave "+W.i+": "+d.n)}
- if(W.q.length){const r=[];for(const e of W.q){if(T<e.t){r.push(e);continue}const u=mkU(e.k,1,e.x,e.y),m=e.m;if(m>1){const hm=Math.pow(m,.6);u.hp*=hm;u.mhp*=hm;u.sh*=hm;u.msh*=hm;u.wm=Math.pow(m,.4)}else if(m<1){u.hp*=m;u.mhp*=m;u.sh*=m;u.msh*=m}u.wv=1}W.q=r}}
+ if(W.q.length){const r=[];for(const e of W.q){if(T<e.t){r.push(e);continue}const u=mkU(e.k,1,e.x,e.y),m=e.m;if(m>1){const hm=Math.pow(m,.6);u.hp*=hm;u.mhp*=hm;u.sh*=hm;u.msh*=hm;u.wm=Math.pow(m,.4)}else if(m<1){u.hp*=m;u.mhp*=m;u.sh*=m;u.msh*=m}u.wv=1;u.gin=T+2.5;u.gx=u.x;if(u.ox!=null||gB){u.ox=u.x;u.oy=u.y}}W.q=r}}
 let otDone=0,TT=[0,0];
 const TESTBOSS=0;
-function step(){if(over)return;T+=DT;if(gB)for(const u of U){u.ox=u.x;u.oy=u.y}if(TESTBOSS&&!NET.mode&&T>=60&&!P[1].tbs){P[1].tbs=1;P[1].m+=bossCost(1);buyBoss(1,"gd")}if(WAVE)waveTick();if(!WAVE){let a0=0,a1=0;for(const u of U)if(u.hp>0&&u.D.sp>0){if(u.s===0&&u.y<H/2)a0++;else if(u.s===1&&u.y>H/2)a1++}if(a0>a1)TT[0]+=DT;else if(a1>a0)TT[1]+=DT;// lane dominance: 15 s buff each time a side's push time reaches 5:00, 8:00, 10:00, 12:00, 14:00 ...
+function step(){if(over)return;T+=DT;if(gB)for(const u of U){u.ox=u.x;u.oy=u.y}if(TESTBOSS&&!NET.mode&&T>=60&&!P[1].tbs){P[1].tbs=1;P[1].m+=bossCost(1);buyBoss(1,"gd")}if(WAVE){waveTick();gateStep()}if(!WAVE){let a0=0,a1=0;for(const u of U)if(u.hp>0&&u.D.sp>0){if(u.s===0&&u.y<H/2)a0++;else if(u.s===1&&u.y>H/2)a1++}if(a0>a1)TT[0]+=DT;else if(a1>a0)TT[1]+=DT;// lane dominance: 15 s buff each time a side's push time reaches 5:00, 8:00, 10:00, 12:00, 14:00 ...
 for(const q of[0,1]){const n=P[q].domD||0,need=n==0?300:360+120*n;if(TT[q]>=need){P[q].domD=n+1;P[q].dom=T+15;domShow(q)}}}
 if(!otDone&&T>=OT&&!WAVE){otDone=1;for(const u of U)if(u.D.sp>0){u.hp=0;fx.push({k:"ring",x:u.x,y:u.y-.3,r:.6,t:.6,T:.6,col:"#fde047"})}U=U.filter(u=>u.hp>0);PJ=[];zones=[];picked=null}
 if(T>=nt){nt+=1;for(const s of[0,1]){const g=income(s)*ECO/20*aiInc(s);P[s].m+=g;P[s].x.ig+=g}for(const u of U)if(u.k=="can"&&u.hp>0)canSync(u)} // income: the map pays every 20s; like Line Wars it's paid in 1-second slices here
 for(const s of[0,1])for(const b of P[s].b){b.t-=DT;if(b.t<=0){const B=BLD[b.i];b.t=B.per;const k=B.u[b.alt%B.u.length];b.alt++;for(let j=0;j<B.n;j++)mkU(k,s,b.x+(j-.5*(B.n-1))*.35,b.y)}}
 if(TUT&&T<845){const c=U.find(u=>u.k=="core"&&u.s===1);if(c&&c.hp<c.mhp*.3)c.hp=c.mhp*.3}aiT-=DT;if(aiT<=0){aiT=P[1].lvl>=4?(INS.fast?.5:INS.think||1.5):1.5;if(NET.mode!="host"){if(TUT)tutFoe();else ai()}}
-const G=new Map();for(const u of U)if(u.hp>0){const key=(u.x|0)+(u.y|0)*16;(G.get(key)||G.set(key,[]).get(key)).push(u)}
-AL=[[],[]];DET=[[],[]];GS=[[],[]];TN=[[],[]];for(const q of ROW)for(const r of q)r.length=0;for(const u of U)if(u.hp>0){AL[u.s].push(u);ROW[u.s][Math.max(0,Math.min(ROW[0].length-1,Math.floor(u.y)))].push(u);if(u.tauntT>T)TN[u.s].push(u);const a=u.D.ab;if(a.det)DET[u.s].push(u);if(a.gs)GS[u.s].push(u)}
+const G=new Map();for(const u of U)if(u.hp>0&&!u.gin){const key=(u.x|0)+(u.y|0)*16;(G.get(key)||G.set(key,[]).get(key)).push(u)}
+AL=[[],[]];DET=[[],[]];GS=[[],[]];TN=[[],[]];for(const q of ROW)for(const r of q)r.length=0;for(const u of U)if(u.hp>0&&!u.gin){AL[u.s].push(u);ROW[u.s][Math.max(0,Math.min(ROW[0].length-1,Math.floor(u.y)))].push(u);if(u.tauntT>T)TN[u.s].push(u);const a=u.D.ab;if(a.det)DET[u.s].push(u);if(a.gs)GS[u.s].push(u)}
 for(const u of U){if(u.hp<=0)continue;const D=u.D;
+if(u.gin){u.mv=1;u.y+=2.4*DT;if(u.y>=WY+.55+u.z*.4||T>u.gin){u.gin=0;u.y=Math.max(u.y,WY+.55+u.z*.4);u.adv=T+1.1}continue}
 if(u.life){u.life-=DT;if(u.life<=0){u.hp=0;continue}}
 if(u.bs&&T>u.bsT)u.bs=0;
 if(u.k=="can"&&u.hp<u.mhp)u.hp=Math.min(u.mhp,u.hp+4*DT);
@@ -690,22 +697,22 @@ for(let i=0;i<u.cd.length;i++)u.cd[i]-=DT;u.slw=(u.slw||0)-DT;if(u.fl>0)u.fl-=DT
 if(u.irT>T)for(const a of AL[u.s])if(a.hp>0&&a.D.sp>0&&(a===u||has(a,"b")&&hyp(a.x-u.x,a.y-u.y)<=.9))dmgTo(a,6*DT,u.irS);if(u.hp<=0)continue;
 if(u.stn>T){u.mv=0;continue}
 ability(u,D);if(u.hp<=0)continue;
-u.rt-=DT;const tz=TN[1-u.s].find(e=>e.hp>0&&D.w.some(w=>canHit(w,e))&&hyp(e.x-u.x,e.y-u.y)<=7);if(tz&&u.tg!==tz){u.tg=tz;u.rt=.25}else if(!tz&&(u.rt<=0||!u.tg||u.tg.hp<=0)){u.rt=.25;const hr=home(u)?1.25:1,mr=D.w.reduce((a,w)=>Math.max(a,w[3]),0)*RS*hr,ag=D.sp?Math.max(mr+3,6.5):mr+u.z;let b=null,bd=1e9;const cl=D.ab&&D.ab.cl||u.bur>T;
+u.rt-=DT;const tz=TN[1-u.s].find(e=>e.hp>0&&D.w.some(w=>canHit(w,e))&&hyp(e.x-u.x,e.y-u.y)<=7);if(tz&&u.tg!==tz){u.tg=tz;u.rt=.25}else if(!tz&&(u.rt<=0||!u.tg||u.tg.hp<=0)){u.rt=.25;const hr=home(u)?1.25:1,mr=D.w.reduce((a,w)=>Math.max(a,w[3]),0)*RS*hr,ag=D.sp?Math.max(mr+3,WAVE&&!u.s&&u.y<AY+7?13:6.5):mr+u.z;let b=null,bd=1e9;const cl=D.ab&&D.ab.cl||u.bur>T;
 if(D.w.length){const RW=ROW[1-u.s],r0=Math.max(0,Math.floor(u.y-ag-u.z-1.3)),r1=Math.min(RW.length-1,Math.floor(u.y+ag+u.z+1.3));for(let r=r0;r<=r1;r++)for(const e of RW[r]){if(e.hp<=0)continue;const rd=hyp(e.x-u.x,e.y-u.y)-e.z-u.z;if(rd>ag||(!cl&&rd-10>=bd)||!D.w.some(w=>canHit(w,e))||!vis(e,u.s))continue;let d=rd+(e.D.sp?(rd<=mr+.5?-10:50):e.k=="can"?(Math.abs(u.y-CAN_Y[1-u.s])<3.5?0:75):e.k=="tw"?100:150);if(cl&&e.D.ab&&e.D.ab.det&&rd<=mr)d-=100;if(d<bd){bd=d;b=e}}}
 u.tg=b}
 if(u.lk&&u.lk.t.hp>0)u.tg=u.lk.t;let mv=null;const t=u.tg;
 if(t&&t.hp>0){const w=D.w.find(w=>canHit(w,t)),d=hyp(t.x-u.x,t.y-u.y)-t.z-u.z;
 if(w&&(u.lk||d<=Math.max(.15,Math.min(wRng(u,w)*RS*(home(u)&&w[3]>1.5?1.25:1),t.k=="can"?t.D.w[0][3]*RS:99)))){if(D.ab.bur)u.bur=T+.6;if(D.stim&&!(u.stT>T)&&u.hp>u.mhp*.5){u.hp-=u.k=="mau"?20:10;u.stT=T+11}const wi=D.w.indexOf(w);if(u.cd[wi]<=0&&!(u.wwT>T)){const wd=wind(u);if(wd&&!u.wnT)u.wnT=T+wd;else if(!wd||T>=u.wnT){u.wnT=0;u.cd[wi]=w[2]*(u.stT>T?(D.ab.stim3?.42:D.ab.stim2?.55:.72):1);if(!fireFx(u,t,w))attack(u,t,w);u.fl=.15}}}
-else{mv=[t.x,t.y];u.wnT=0}if(u.lk&&(u.s?u.y>u.lk.y+.1:u.y<u.lk.y-.1))mv=[u.x,u.lk.y]}
+else{mv=[t.x,t.y];u.wnT=0}if(WAVE&&u.adv>T)mv=[u.x+(u.x-6)*.35,u.y+1];if(u.lk&&(u.s?u.y>u.lk.y+.1:u.y<u.lk.y-.1))mv=[u.x,u.lk.y]}
 else if(!D.w.length&&D.sp){let f=null;for(const a of AL[u.s])if(a.hp>0&&a!==u&&a.D.w.length&&a.tg&&(!f||(u.s?a.y>f.y:a.y<f.y)))f=a;mv=f?[f.x,f.y+(u.s?-1:1)]:null}
 // with nothing to fight, flyers keep their column (edge flyers soar over the void) and only turn in toward the enemy Core near its base
-if(!mv&&!(t&&t.hp>0)&&D.sp&&WAVE&&u.s===0){const ry=WRY+(isAir(u)?1.2:0);if(Math.abs(u.y-ry)>.9||Math.abs(u.x-6)>3.2)mv=[6+(u.x-6)*.85,ry]}
+if(!mv&&!(t&&t.hp>0)&&D.sp&&WAVE&&u.s===0){const q=rallyAt(u),d=hyp(u.x-q[0],u.y-q[1]);if(d>(u.rs?1.3:.4)){u.rs=0;mv=q}else u.rs=1}
 else if(!mv&&!(t&&t.hp>0)&&D.sp){const far=Math.abs(u.y-CORE_Y[1-u.s]);mv=[isAir(u)&&far>9?u.x+(6-u.x)*.02:6,CORE_Y[1-u.s]]}
-if(D.boss&&!D.ab.taunt){let near=0;for(const e of AL[1-u.s])if(e.hp>0&&e.D.sp>0&&hyp(e.x-u.x,e.y-u.y)<=4.5)near++;const room=u.s?u.y>CAN_Y[1]+1.5:u.y<CAN_Y[0]-1.5;u.ret=near>=5&&room;if(u.ret)mv=[6+(u.x-6)*.9,CAN_Y[u.s]]}
+if(D.boss&&!D.ab.taunt){let near=0;for(const e of AL[1-u.s])if(e.hp>0&&e.D.sp>0&&hyp(e.x-u.x,e.y-u.y)<=4.5)near++;const room=u.s?u.y>(WAVE?WY+2.5:CAN_Y[1]+1.5):u.y<CAN_Y[0]-1.5;u.ret=near>=5&&room;if(u.ret)mv=[6+(u.x-6)*.9,CAN_Y[u.s]]}
 if(mv&&D.sp){let sp=D.sp*SPD*DT*(u.fgT>T?.1:u.slw>0?.5:1)*(P[u.s].dom>T?2:1)*(u.stT>T?(D.ab.stim3?1.9:D.ab.stim2?1.6:1.35):1)*(u.ret?.6:1);if(D.ab.ch&&t&&hyp(t.x-u.x,t.y-u.y)<4*RS+1){sp*=3.2;if(Math.random()<.7)pt({k:"ghost",x:u.x,y:u.y,t:.35,T:.35,r:u.z*1.3,col:HS(ST[u.k][0],70,65)});if(Math.random()<.4)pt({k:"puff",x:u.x,y:u.y,vx:0,vy:0,t:.4,T:.4,r:.12})}const dx=mv[0]-u.x,dy=mv[1]-u.y,L=hyp(dx,dy)||1;u.x+=dx/L*Math.min(sp,L);u.y+=dy/L*Math.min(sp,L);u.mv=1}else u.mv=0;
-if(D.sp){u.y=Math.max(.3,Math.min(H-.3,u.y));const m=isAir(u)?0:u.z*.6+.15;u.x=Math.max(Math.max(.3,isAir(u)?0:laneEdge(u.y,0)+m),Math.min(Math.min(W-.3,isAir(u)?W:laneEdge(u.y,1)-m),u.x))}}
+if(D.sp){u.y=Math.max(WAVE?WY+.5+u.z*.4:.3,Math.min(H-.3,u.y));const m=isAir(u)?0:u.z*.6+.15;u.x=Math.max(Math.max(.3,isAir(u)?0:laneEdge(u.y,0)+m),Math.min(Math.min(W-.3,isAir(u)?W:laneEdge(u.y,1)-m),u.x))}}
 // separation: ground pushes ground, air pushes air; structures don't move
-for(const u of U){if(u.hp<=0||!u.D.sp)continue;const a=isAir(u),cx=u.x|0,cy=u.y|0;for(let i=-1;i<=1;i++)for(let j=-2;j<=2;j++){const g=G.get(cx+i+(cy+j)*16);if(!g)continue;for(const v of g){const dy=u.y-v.y,m=(u.z+v.z)*(a?.7:.9);if(dy>=m||dy<=-m)continue;const dx=u.x-v.x;if(dx>=m||dx<=-m||v===u||v.hp<=0||isAir(v)!==a||v.k=="tw")continue;const d=Math.sqrt(dx*dx+dy*dy)||.01;if(d<m){const p=(m-d)*(v.D.sp?.5:1);u.x+=dx/d*p;u.y+=dy/d*p}}}}
+for(const u of U){if(u.hp<=0||!u.D.sp||u.gin)continue;const a=isAir(u),cx=u.x|0,cy=u.y|0;for(let i=-1;i<=1;i++)for(let j=-2;j<=2;j++){const g=G.get(cx+i+(cy+j)*16);if(!g)continue;for(const v of g){const dy=u.y-v.y,m=(u.z+v.z)*(a?.7:.9);if(dy>=m||dy<=-m)continue;const dx=u.x-v.x;if(dx>=m||dx<=-m||v===u||v.hp<=0||isAir(v)!==a||v.k=="tw")continue;const d=Math.sqrt(dx*dx+dy*dy)||.01;if(d<m){const p=(m-d)*(v.D.sp?.5:1);u.x+=dx/d*p;u.y+=dy/d*p}}}}
 for(const z of zones){z.t-=DT;for(const e of AL[1-z.s])if(e.hp>0&&e.k!="core"&&e.k!="can"&&hyp(e.x-z.x,e.y-z.y)<=z.r){if(z.slow)e.slw=Math.max(e.slw||0,.1);else if(z.blind){if(e.D.sp>0&&!e.D.boss&&!isAir(e))e.blT=T+.15}else{if(z.fung){if(!(e.D.sp>0))continue;if(!e.D.boss)e.fgT=T+.15}dmgTo(e,z.dps*DT,z.src)}}}
 zones=zones.filter(z=>z.t>0);U=U.filter(u=>u.hp>0);if(picked&&picked.hp<=0)picked=null;
 for(const n of NK){n.t+=DT;if(n.t>=n.T&&!n.done){n.done=1;n.age=0;for(const u of U)if(u.hp>0&&u.D.sp>0&&hyp(u.x-n.x,u.y-n.y)<=NR){u.rezd=1;u.bs=0;u.bar=0;dmgTo(u,1e9,u.s!==n.s?{s:n.s}:null)}
@@ -917,7 +924,7 @@ else{x.fillStyle="#f5f5f4";x.fillRect(X-s*.03,Y-s*.12,s*.06,s*.12);x.fillStyle="
 function laneTaper(y){const a=BASE[1][1]+.4,b=BASE[0][0]-.4,d=Math.min(y-a,b-y);return d<=0?1:Math.pow(Math.max(0,1-d/4),2)}
 // symmetric on purpose: the right edge mirrors the left, and the top half mirrors the bottom half (cos of the distance from mid-map),
 // so both players get exactly the same lane shape
-function laneEdge(y,side){const d=y-H/2,e=2.15+Math.cos(d*.7)*.22+Math.cos(d*2.3)*.08-laneTaper(y)*2.2;return side?W-e:e}
+function laneEdge(y,side){const d=y-H/2,e=2.15+Math.cos(d*.7)*.22+Math.cos(d*2.3)*.08-laneTaper(y)*2.2,q=WAVE?Math.min(e,W/2-arHalf(y)):e;return side?W-q:q}
 // Map ends: the platform runs a few tiles past each base and stops at a cliff edge. Top (far) edge: the thin edge pieces laid
 // sideways along a gently wavy rim, rocks pointing out into space. Bottom (near) edge: the hanging cliff pieces, tiled across,
 // with the rock surface ending exactly on their lit rim.
@@ -985,7 +992,7 @@ PLAT={z,L:P.L,R:P.R,top:P.top,bot:P.bot,end:mapRim(z).bot};
 // rim light along the platform edge
 x.save();x.strokeStyle="rgba(196,170,240,.55)";x.lineWidth=Math.max(1.5,z*.06);x.beginPath();for(const q of P.L)x.lineTo(q[0]+1,q[1]);x.stroke();x.beginPath();for(const q of P.R)x.lineTo(q[0]-1,q[1]);x.stroke();
 for(const seg of[...P.top,...P.bot]){x.beginPath();for(const q of seg)x.lineTo(q[0],q[1]);x.stroke()}x.restore();
-x.strokeStyle="rgba(255,255,255,.22)";x.setLineDash([z*.4,z*.4]);x.lineWidth=2;x.beginPath();x.moveTo(2.6*z,(CORE_Y[0]+CORE_Y[1])/2*z);x.lineTo((W-2.6)*z,(CORE_Y[0]+CORE_Y[1])/2*z);x.stroke();x.setLineDash([]);
+x.strokeStyle="rgba(255,255,255,.22)";if(WAVE)arenaFloor(x,z);else{x.setLineDash([z*.4,z*.4]);x.lineWidth=2;x.beginPath();x.moveTo(2.6*z,(CORE_Y[0]+CORE_Y[1])/2*z);x.lineTo((W-2.6)*z,(CORE_Y[0]+CORE_Y[1])/2*z);x.stroke();x.setLineDash([])}
 // bases: metal deck plating with the team stripe, cannon-zone tint and the core pad
 for(const s of[0,1]){const[b0,b1]=BASE[s];const e0=s?0:b0-.4,e1=s?b1+.4:H;
  if(grdOK()){x.save();x.beginPath();x.rect(0,e0*z,W*z,(e1-e0)*z);x.clip();tileFill(x,GI.deck,z*2,0,s?0:Math.floor(e0/2)*2*z,W*z,e1*z);x.restore()}else for(let j=Math.floor(e0);j<e1;j++)for(let i=0;i<W;i++){const y=Math.max(e0,j),h=Math.min(e1,j+1)-y;x.fillStyle=(i+j)%2?"rgba(120,104,160,.16)":"rgba(90,76,128,.16)";x.fillRect(i*z,y*z,z,h*z);x.strokeStyle="rgba(10,6,20,.35)";x.lineWidth=1;x.strokeRect(i*z+.5,y*z+.5,z-1,h*z-1);
@@ -999,7 +1006,22 @@ if(grdOK()){const RM=mapRim(z),hi=GI.hang;for(const p of RM.bp){const M=HANGM[p.
  const RIMR=[[42,44,44,45,45,46,47,48,48,49,49,49,49,49,49,48],[44,44,42,43,43,43,43,43,43,43,43,43,43,43,43,43],[45,45,45,33,33,33,34,35,36,37,39,40,41,42,43,45],[38,38,38,38,38,38,38,38,38,38,38,38,38,38,38,38]];
  while(X0<W+1){const q=pc++%4,[ox,ow]=XO[q];for(let k=0;k<96;k++){const Xk=X0+k*2*ES/z,rr=q==2&&k<16?RIMR[2][k]:RIMR[q][Math.min(15,k)];
    x.save();x.translate(Xk*z,rimTopY(Xk)*z);x.transform(0,1,1,0,0,0);x.drawImage(eim,ox,k*2,ow,2,-rr*AS,0,ow*AS,2*ES+.6);x.restore()}X0+=2.6*.8}}
+// nothing but space behind the wall
+if(WAVE){x.clearRect(-9,-PADT*z-9,W*z+18,(WY-1.45+PADT)*z+9);PLAT.top=[];PLAT.L=PLAT.L.filter(q=>q[1]>(WY+1)*z);PLAT.R=PLAT.R.filter(q=>q[1]>(WY+1)*z)}
 return c}
+// painted on the rock: a round metal floor with rings, and the dark road out of the gate
+function arenaFloor(x,z){const X=6*z,Y=(AY+.35)*z,R=4.75*z;x.save();
+ x.fillStyle="#0b0814";x.fillRect((6-GHW-.1)*z,(WY-1.5)*z,(GHW*2+.2)*z,1.7*z);
+ let g=x.createLinearGradient(0,WY*z,0,(WY+2.6)*z);g.addColorStop(0,"rgba(8,5,16,.75)");g.addColorStop(1,"rgba(8,5,16,0)");x.fillStyle=g;x.beginPath();x.moveTo((6-GHW)*z,WY*z);x.lineTo((6+GHW)*z,WY*z);x.lineTo((6+GHW+.7)*z,(WY+2.6)*z);x.lineTo((6-GHW-.7)*z,(WY+2.6)*z);x.fill();
+ x.save();x.beginPath();x.arc(X,Y,R,0,7);x.clip();if(grdOK())tileFill(x,GI.deck,z*2,0,Math.floor((AY-6)/2)*2*z,W*z,(AY+7)*z);else{x.fillStyle="#3c344f";x.fillRect(X-R,Y-R,R*2,R*2)}
+ g=x.createRadialGradient(X,Y,R*.15,X,Y,R);g.addColorStop(0,"rgba(14,9,26,.10)");g.addColorStop(1,"rgba(14,9,26,.52)");x.fillStyle=g;x.fillRect(X-R,Y-R,R*2,R*2);x.restore();
+ const ring=(r,w,c)=>{x.strokeStyle=c;x.lineWidth=Math.max(1,w*z);x.beginPath();x.arc(X,Y,r*z,0,7);x.stroke()};
+ ring(4.75,.30,"#15101f");ring(4.72,.17,"#5b5469");ring(4.66,.04,"rgba(214,204,236,.45)");ring(2.6,.09,"rgba(12,8,22,.7)");ring(2.56,.03,"rgba(214,204,236,.25)");
+ for(let i=0;i<24;i++){const a=i*.2618,c=Math.cos(a),n=Math.sin(a);if(i%6==0){x.save();x.translate(X+c*4.72*z,Y+n*4.72*z);x.rotate(a);x.fillStyle="#15101f";x.fillRect(-.30*z,-.5*z,.6*z,z);x.fillStyle="#6a6279";x.fillRect(-.24*z,-.44*z,.48*z,.88*z);x.fillStyle="#b98317";for(const q of[-.26,0,.26])x.fillRect(-.24*z,(q-.05)*z,.48*z,.10*z);x.restore()}else{x.fillStyle="#1a1426";x.beginPath();x.arc(X+c*4.72*z,Y+n*4.72*z,.055*z,0,7);x.fill()}
+  if(i%3==0){x.strokeStyle="rgba(12,8,22,.6)";x.lineWidth=.05*z;x.beginPath();x.moveTo(X+c*2.6*z,Y+n*2.6*z);x.lineTo(X+c*4.55*z,Y+n*4.55*z);x.stroke()}}
+ x.restore()}
+// the wall without WebGL
+function gate2D(c,z){const g=WAVE.g||0,y=(WY-1.5)*z,h=1.6*z;c.fillStyle="#3f394c";c.fillRect(.6*z,y,10.8*z,h);c.fillStyle="#6f687c";c.fillRect(.6*z,y,10.8*z,.35*z);c.fillStyle="#0b0814";c.fillRect((6-GHW)*z,y+.4*z,GHW*2*z,h-.4*z);c.fillStyle="#57506a";const w=GHW*(1-g)*z;c.fillRect((6-GHW)*z,y+.4*z,w,h-.4*z);c.fillRect((6+GHW)*z-w,y+.4*z,w,h-.4*z);c.fillStyle="#f87171";for(const q of[-1,1])c.fillRect((6+q*(GHW+.5))*z-.1*z,y+.7*z,.2*z,.5*z)}
 let PLAT=null;const CRUMB={p:[],n:0};
 function crumble(c,z,vy0,vy1){const C=CRUMB,R=(a,b)=>a+Math.random()*(b-a);if(!PLAT||PLAT.z!==z)return;if(!C.n)C.n=tm+R(2,5);
 if(tm>C.n){C.n=tm+R(3.5,8);const cand=[];for(const seg of PLAT.top)for(const q of seg)if(q[0]>2&&q[0]<W*z-2)cand.push([q[0],q[1]+z*R(1.1,1.4),0]);
@@ -2256,6 +2278,31 @@ MD.ncoreR={prop:1,bld:1,u:[],sz:1.5,a(){},m:{...MD.ncanR.m,c:["#c8c8c8",19,"#fff
  const q=n=>{const x=Math.sin(n*91.7+2)*43758.5;return x-Math.floor(x)};for(let i=0;i<14;i++){const a=i*.4488+q(i)*.3,R=1.04+q(i+9)*.30,w=.05+q(i+20)*.08;b.m(i%2?"a":"b").B(Math.sin(a)*R,w*.5,Math.cos(a)*R,w,w*.6,w*.8,{r:[q(i+3),q(i+4)*6,q(i+5)*.8],t:[.75,.75]})}
  b.m("c").L(.05,.46,.02,[[.24,-.06],[.22,.10],[.10,.22],[.02,.20]],{n:6,flat:true,r:[.2,0,-.35]});for(let i=0;i<9;i++){const a=i*.698+.4,R=.35+q(i+31)*.75,r=.04+q(i+40)*.05;b.O(Math.sin(a)*R,.30-R*.18+r,Math.cos(a)*R,r,r*3,{n:5,r:[1.3,a*2,0]})}
  b.m("j").T([[.30,.40,.30],[.48,.52,.46],[.66,.30,.66]],[.028,.028,.02],{n:5}).T([[-.30,.40,.1],[-.46,.56,.22],[-.62,.32,.36]],[.028,.028,.02],{n:5})}};
+// ---------- the wall of the wave arena: metal fortress wall with a wide gate. x = left / right, z = towards the player. The gate is 4.9 wide. ----------
+const WLM={...CNM,k:["#07050c",0],w:["#3a3448",2,"#6c6480",.6,.7,0,0]};
+MD.wwall={prop:1,bld:1,u:[],m:WLM,sz:1,a(){},g(b){b.bone("body",null,0,0,0);const G=2.45;
+ for(const d of[-1,1]){
+  // wall from the gate to the edge of the platform, with ribs, plates, light slots and battlements
+  b.m("b").B(d*3.95,.70,-.05,1.40,.70,.42,{t:[1,.86]}).m("d").B(d*3.95,.10,.02,1.44,.12,.50).m("a").B(d*3.95,1.42,-.05,1.44,.075,.46,{t:[1,.9]});
+  for(const x of[3.55,4.18,4.81]){b.m("a").B(d*x,.66,.36,.21,.56,.085,{t:[.86,.7]}).m("b").B(d*x,1.62,.12,.20,.15,.17,{t:[.88,.8]}).m("k").B(d*x,.80,.445,.10,.20,.02).m("g").B(d*x,.80,.458,.045,.15,.02)}
+  for(const x of[3.87,4.49]){b.m("d").B(d*x,.68,.36,.055,.52,.05).m("j").C(d*x,.22,.40,d*x,1.22,.40,.035,.035,{n:6})}
+  // towers beside the gate
+  b.m("a").B(d*(G+.42),.86,.02,.40,.88,.56,{t:[.90,.86]}).m("b").B(d*(G+.42),1.84,.0,.43,.13,.58,{t:[.86,.86]}).m("d").B(d*(G+.42),.12,.06,.46,.14,.62);
+  b.m("a").B(d*(G+.42),2.04,0,.26,.09,.36,{t:[.75,.75]}).m("k").B(d*(G+.42),.98,.545,.20,.40,.02,{r:[-.05,0,0]}).m("g");for(const y of[.70,.98,1.26])b.B(d*(G+.42),y,.575-(y-.7)*.05,.135,.075,.02,{r:[-.05,0,0]});
+  b.m("k").B(d*(G+.42),.36,.60,.30,.13,.02);b.m("h");for(const q of[-.17,0,.17])b.P([[-.075,.11],[.015,.11],[.075,-.11],[-.015,-.11]].map(([x,y])=>[d*(G+.42)+q+x,.36+y,.625]),.012);
+  // end tower at the edge
+  b.m("b").B(d*5.28,.62,0,.26,.66,.46,{t:[.8,.8]}).m("a").B(d*5.28,1.32,0,.24,.10,.40,{t:[.7,.7]}).m("g").B(d*5.28,.78,.44,.04,.20,.02,{r:[-.12,0,0]});
+  // side of the passage
+  b.m("k").B(d*(G+.02),.70,-.9,.06,.70,.8)}
+ // passage: dark inside, roof, and the beam above the gate
+ b.m("k").B(0,.75,-1.55,G,.75,.05).m("d").B(0,1.50,-.95,G+.1,.09,.66).m("b").B(0,1.62,-.30,G+.1,.15,.40,{t:[1,.8]}).m("a").B(0,1.60,.20,G+.06,.16,.14,{t:[.99,.7]});
+ for(const x of[-1.9,-.95,.95,1.9])b.m("a").B(x,1.82,-.25,.24,.09,.32,{t:[.8,.8]});for(const x of[-1.45,-.48,.48,1.45])b.m("d").B(x,1.60,-1.0,.05,.03,.55);
+ b.m("k").B(0,1.60,.34,1.95,.075,.02);b.m("h");for(let i=-9;i<=9;i++)b.P([[-.065,.065],[.025,.065],[.065,-.065],[-.025,-.065]].map(([x,y])=>[i*.2+x,1.60+y,.365]),.010);
+ // crest in the middle
+ b.m("a").B(0,1.90,.05,.36,.24,.22,{t:[.7,.7]}).m("g").O(0,1.92,.27,.13,.17,{n:4})}};
+// one door leaf (right one; the left one is turned round): thick plates, three teeth in the middle seam
+MD.wdoor={prop:1,bld:1,u:[],m:WLM,sz:1,a(){},g(b){b.bone("body",null,0,0,0);const g=2.45/2;for(const f of[1,-1]){b.m("w").B(0,.72,0,g,.72,.09).m("a");for(const y of[.30,.76,1.20])b.B(0,y,f*.10,g-.07,.17,.04,{t:[.97,.9]});
+ b.m("j");for(const x of[-.75,0,.75])b.B(x,.74,f*.125,.055,.66,.04);b.m("g").B(-g+.10,.74,f*.13,.022,.52,.03);b.m("k");for(const y of[.30,1.20])b.B(.38,y,f*.145,.20,.06,.01)}}};
 })();
 
 // ================= battlefield renderer (uses the 3D models above) =================
@@ -2426,6 +2473,12 @@ function nexus3(u,X,Y,ruin){const s=u.s;if(ruin){G3.push("ncoreR",X,Y+.26,0,MD.n
 // cannon looked hurt for a blink. Its bar now appears below 98% and goes away again above 99.5%.
 const hurt3=(u,f)=>u.k!="can"?f<.999:(u.hurtB=f<(u.hurtB?.995:.98));
 // height of the floating orb on the screen, per upgrade stage: the shots start there
+// the wall of the wave arena (wall.js): the two doors slide apart, warning lights blink, dust falls when they start to move
+let gG=0,gGo=0;function gate3(dt){const w=WAVE.g||0,o=gG;gG+=Math.max(-dt/1.2,Math.min(dt/.8,w-gG));const e=gG*gG*(3-2*gG),y=WY-.62,mv=Math.abs(gG-o)>.0005;
+ G3.push("wwall",6,y,0,1,{team:1,ol:.022,fi:0});for(const d of[-1,1])G3.push("wdoor",6+d*(GHW/2+e*(GHW-.12)),y,0,1,{yaw:d<0?3.14159:0,team:1,ol:.022,fi:0});
+ const near=WAVE.nt-T<4||gG>.02,k=near?.55+.45*Math.sin(GT*9):.28;for(const d of[-1,1])light(6+d*(GHW+.42),WY-1.0,.95,TC3[1],k);if(gG>.05)light(6,WY-.2,2.6,TC3[1],.30*gG);
+ if(mv&&Math.random()<dt*26)vp({k:"smoke",x:6+rnd1()*(GHW+.3),y:WY+.05,vx:rnd1()*.4,vy:-.25,T:1.1,r0:.12,r1:.42,c:"#5a5068",a:.5});
+ if(gG>.02&&!gGo){gGo=1;shake(.05,WY);for(const d of[-1,1])chips(6+d*GHW,WY-1.1,6,"#6a6078",2.2)}else if(gG<=.01&&gGo){gGo=0;shake(.06,WY);smoke(6,WY,6,"#5a5068",.35,.9)}}
 const CANL=["ncan","ncan2","ncan3","ncan4"],CANO=[.88*.70,1.39*.74,2.0*.78,2.52*.80].map(v=>v*.697-.12),canTop=u=>CANO[Math.min(3,u.lv||0)];
 function cannon3(u,X,Y){const s=u.s,lv=Math.min(3,u.lv||0),n=CANL[lv],k=u.fr=cfire(u);G3.push(n,X,Y+.12,0,MD[n].sz,{team:s,ol:.022,fi:(GT*.28+u.id*.13)%1,seed:0,flash:u.g3?u.g3.fl||0:0});light(X,Y-.5,1.25,TC3[s],.35+.5*k)}
 function ruin3(X,Y,s){G3.push("ncanR",X,Y+.12,0,MD.ncanR.sz,{team:s,ol:.022})}
@@ -2505,7 +2558,7 @@ let gErr=0;function g3Err(e){console.error(e);if(++gErr>8)g3Off()}
 // particles asked for by the game logic (ability puffs, collapsing buildings ...)
 function pt3(q){const y=q.y;if(y<gView-gVH||y>gView+gVH)return;const b={x:q.x,y,vx:q.vx||0,vy:q.vy||0,T:q.T/1.6,d:1.5};if(q.k=="smoke"||q.k=="puff")vp({...b,k:"smoke",r0:q.r*.6,r1:q.r*1.7,c:"#8a8498",a:.55});else if(q.k=="fire")vp({...b,k:"flame",r0:q.r*.6,r1:q.r*1.3,c:"#fff"});else if(q.k=="spark")vp({...b,k:"spark",r0:.05,c:q.col||"#ffe0a0"});else if(q.k=="flash")flash(q.x,y,q.r*1.6,"#fff0c0");else if(q.k=="drip")vp({...b,k:"glow",g:7,r0:.08,r1:.03,c:q.col});else if(q.k=="ghost")vp({...b,k:"smoke",vy:0,r0:q.r*.7,r1:q.r*.9,c:q.col,a:.3})}
 const nukeB=new Map();let gHook=0;
-function draw3(){const z=CS,mn=$("mn"),vw=mn.clientWidth,vh=mn.clientHeight,st=mn.scrollTop,now=performance.now();let dt=Math.min(.1,(now-gLast)/1000);gLast=now;
+function draw3(){const z=CS,mn=$("mn"),vw=mn.clientWidth,vh=mn.clientHeight;if(WAVE){const m=Math.min((WY-4.6+PADT)*z,mn.scrollHeight-vh);if(mn.scrollTop<m-1)mn.scrollTop=m}const st=mn.scrollTop,now=performance.now();let dt=Math.min(.1,(now-gLast)/1000);gLast=now;
  // quality follows the real frame time: fewer particles, simpler models, then a lower resolution
  const Q=gStat;Q.ms+=(dt*1000-Q.ms)*.05;if((Q.t+=dt)>2){Q.t=0;if(Q.ms>27&&(Q.q>0||Q.cap>1)){if(Q.q>1)Q.q=1;else if(Q.cap>1.5)Q.cap=1.5;else if(Q.q>0)Q.q=0;else Q.cap=1;Q.good=0}else if(Q.ms<18.5){if(++Q.good>=4){Q.good=0;if(Q.cap<1.5)Q.cap=1.5;else if(Q.q<1)Q.q=1;else if(Q.cap<2)Q.cap=2;else if(Q.q<2)Q.q=2}}else Q.good=0;G3.qual=Q.q}
  const run=NET.mode=="client"?1:(($("menu").hidden||NET.mode)&&!(cd>0)&&!over)?speed*(otDone?2:1):0;gA=NET.mode=="client"?1:Math.max(0,Math.min(1,acc/DT));const g0=GT,nT=T+(NET.mode=="client"?0:(gA-1)*DT);
@@ -2522,10 +2575,11 @@ function draw3(){const z=CS,mn=$("mn"),vw=mn.clientWidth,vh=mn.clientHeight,st=m
  under2D(c,z,vy0,vy1);
  // --- 3D layer ---
  G3.begin();LTS.length=0;const live=new Set(),vis3=[];
- for(const u of U){if(u.hp<=0)continue;live.add(u.id);const g=unit3(u,gdt);if(!seenU.has(u.id))seenU.set(u.id,u);if(u.k=="tw"||g.y<gView-gVH||g.y>gView+gVH+1.5)continue;vis3.push(u)}
+ for(const u of U){if(u.hp<=0)continue;live.add(u.id);const g=unit3(u,gdt);if(!seenU.has(u.id))seenU.set(u.id,u);if(u.k=="tw"||u.gin&&u.y<WY-1||g.y<gView-gVH||g.y>gView+gVH+1.5)continue;vis3.push(u)}
  for(const[id,u]of seenU)if(!live.has(id)){seenU.delete(id);if(!gWipe&&(u.hp<=0||NET.mode=="client"))die3(u);if(u.k=="core")gRuin[u.s]=1}
  gWipe=0;for(const s of[0,1])if(gRuin[s]&&U.some(u=>u.k=="core"&&u.s===s&&u.hp>0))gRuin[s]=0;
  for(const s of[0,1]){for(const b of P[s].b)if(b.y>vy0-1&&b.y<vy1+1)pushBld(b,s,b.bt>T);for(const b of P[s].tr)if(b.y>vy0-1&&b.y<vy1+1)pushBld({...b,tr:1},s,b.bt>T);for(const r of P[s].ruins)ruin3(r.x,r.y,s);if(gRuin[s]&&!(WAVE&&s)){nexus3({s},6,CORE_Y[s],1);if(Math.random()<dt*8)vp({k:"smoke",x:6+rnd1()*1.1,y:CORE_Y[s],vy:-.8,T:2,r0:.2,r1:.6,c:"#34303e",a:.6})}}
+ if(WAVE)gate3(dt);
  let nR=0;for(const u of vis3)if(u.D.f===0)nR++;const fewR=Math.min(1,28/Math.max(1,nR));
  for(const u of vis3){const g=u.g3;if(u.k=="core")nexus3(u,g.x,g.y);
   else if(u.k=="can")cannon3(u,g.x,g.y);
@@ -2573,7 +2627,7 @@ function over2D(z,vy0,vy1,base){const c=gT.getContext("2d");if(gIce){c.setTransf
   if(selB===b||(selAll&&selB&&(b.tr?selB.tr:!selB.tr&&selB.i===b.i)&&s===0)){on();const u=z*.9;c.strokeStyle="#fde047";c.lineWidth=2.5;rrect(c,px-u*.55,py-u*.8,u*1.1,u*1.32,6);c.stroke()}}
  if(nukeAim&&nukeT){on();const X=nukeT.x*z,Y=nukeT.y*z,R2=NR*z,pu=.5+.5*Math.sin(tm*6);c.fillStyle=`rgba(239,68,68,${.16+.10*pu})`;c.beginPath();c.arc(X,Y,R2,0,7);c.fill();c.strokeStyle=`rgba(254,226,226,${.7+.3*pu})`;c.lineWidth=3;c.setLineDash([12,8]);c.lineDashOffset=-tm*30;c.beginPath();c.arc(X,Y,R2,0,7);c.stroke();c.setLineDash([]);c.lineWidth=2;c.beginPath();c.arc(X,Y,R2*(.3+.7*((tm*.8)%1)),0,7);c.stroke();c.fillStyle="#fde047";for(let i=0;i<3;i++){const a=i*2.094+tm;c.beginPath();c.moveTo(X,Y);c.arc(X,Y,z*.42,a,a+.6);c.closePath();c.fill()}}
  for(const n of NK)if(!n.done){on();c.strokeStyle=`rgba(239,68,68,${.5+.5*Math.sin(tm*20)})`;c.lineWidth=3;c.beginPath();c.arc(n.x*z,n.y*z,NR*z,0,7);c.stroke()}
- if(WAVE&&vy0<16){on();fog2D(c,z)}}
+ }
 
 function draw(){if(gB){if(G3.on)try{draw3();return drawHud()}catch(e){g3Err(e)}else return drawHud()}const z=CS,c=$("cv").getContext("2d"),mn=$("mn"),vy0=mn.scrollTop/z-2-PADT,vy1=(mn.scrollTop+mn.clientHeight)/z+2-PADT;c.setTransform(DPR,0,0,DPR,0,0);drawSpace(c,z,vy0+PADT,vy1+PADT);c.setTransform(DPR,0,0,DPR,0,PADT*z*DPR);spaceEvents(c,z,vy0+2,vy1-2);crumble(c,z,vy0+2,vy1-2);c.drawImage(bg,0,-PADT*z,W*z,HTOT*z);
 if(placing!=null){const ok=placing=="tr"?P[0].m>=trCost(0):canBuy(0,placing);SL[0].forEach((q,si)=>{if(!slotFree(0,si))return;const x=q[0]*z,y=q[1]*z,u=z*.86;c.setLineDash([4,3]);c.strokeStyle=ok?"rgba(134,239,172,.95)":"rgba(255,255,255,.4)";c.lineWidth=2;rrect(c,x-u/2,y-u*.55,u,u*.95,6);c.stroke();c.setLineDash([]);c.fillStyle=ok?"rgba(134,239,172,.9)":"rgba(255,255,255,.4)";c.font=`bold ${z*.5}px system-ui`;c.textAlign="center";c.fillText("+",x,y+z*.12);if(DR&&DR.on&&DR.si===si){c.fillStyle=ok?"rgba(134,239,172,.45)":"rgba(248,113,113,.4)";rrect(c,x-u/2,y-u*.55,u,u*.95,6);c.fill();c.strokeStyle=ok?"#dcfce7":"#fecaca";c.lineWidth=3;c.stroke()}})}
@@ -2613,9 +2667,7 @@ if(u.fgT>T){c.fillStyle="rgba(163,230,53,.35)";c.beginPath();c.arc(X,Y,R*1.25,0,
 if(u.corT>T){c.fillStyle="rgba(217,70,239,.9)";for(let i=0;i<3;i++){const a=tm*3+i*2.094;c.beginPath();c.arc(X+Math.cos(a)*R*1.3,Y-R*.9+Math.sin(a)*R*.35,Math.max(1.5,z*.05),0,7);c.fill()}}
 if((u.lk||u.lkT>T)&&u.tg&&u.tg.hp>0){const t=u.tg,x2=t.x*z,y2=(t.y-(isAir(t)?.6:0)-t.z)*z;c.strokeStyle="rgba(248,113,113,.55)";c.lineWidth=1.5;c.setLineDash([4,4]);c.lineDashOffset=-tm*30;c.beginPath();c.moveTo(X,Y);c.lineTo(x2,y2);c.stroke();c.setLineDash([]);c.strokeStyle="rgba(248,113,113,.95)";c.lineWidth=2;c.beginPath();c.arc(x2,y2,t.z*z*1.4,0,7);c.stroke()}}
 for(const b of beams)drawBeam(c,b,z);
-if(WAVE)fog2D(c,z);drawHud()}
-function fog2D(c,z){const y0=-PADT*z,y1=11*z,y2=15.5*z,g=c.createLinearGradient(0,y1,0,y2);g.addColorStop(0,"rgba(14,8,28,1)");g.addColorStop(1,"rgba(14,8,28,0)");c.fillStyle="rgba(14,8,28,1)";c.fillRect(-2,y0,W*z+4,y1-y0);c.fillStyle=g;c.fillRect(-2,y1-1,W*z+4,y2-y1+1);
- c.save();c.globalAlpha=.55;for(let k=0;k<7;k++){const fx=((k*1.9+T*.12*(k%2?1:-1))%(W+4)+W+4)%(W+4)-2,fy=9.5+Math.sin(k*2.3+T*.3)*1.4+(k%3)*1.2,r=2.4+(k%3)*.8,gg=c.createRadialGradient(fx*z,fy*z,0,fx*z,fy*z,r*z);gg.addColorStop(0,"rgba(40,26,70,.9)");gg.addColorStop(1,"rgba(40,26,70,0)");c.fillStyle=gg;c.fillRect((fx-r)*z,(fy-r)*z,r*2*z,r*2*z)}c.restore()}
+if(WAVE)gate2D(c,z);drawHud()}
 function drawHud(){const z=CS,mn=$("mn");
 {const ib=$("info");if(picked&&picked.hp>0){ib.hidden=false;ib.innerHTML=infoHTML(picked);const vy=((picked.y+PADT)*z-mn.scrollTop)/Math.max(1,mn.clientHeight),top=vy>.45;ib.style.top=top?"58px":"auto";ib.style.bottom=top?"auto":"8px"}else ib.hidden=true}
 {const e=$("cdn"),ot=T>=OT&&T<OT+3;e.hidden=cd<=-.8&&!ot;e.textContent=ot?"OVERTIME":cd>0?Math.ceil(cd):"GO!";e.style.fontSize=ot?"54px":""}
